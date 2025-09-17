@@ -1,0 +1,5 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1726051254911,306,R-HTTP_SAMPLE_REQUEST,200,OK,Thread Group 1-1,text,true,,22496,228,1,1,https://www.google.com/,187,0,153
+1726051254911,187,R-HTTP_SAMPLE_REQUEST-0,301,Moved Permanently,Thread Group 1-1,text,true,,832,112,1,1,https://google.com/,187,0,153
+1726051255104,113,R-HTTP_SAMPLE_REQUEST-1,200,OK,Thread Group 1-1,text,true,,21664,116,1,1,https://www.google.com/,109,0,46
+1726051255289,1385,SMTP Sampler,500,IOException while sending message,tearDown Thread Group 1-1,text,false,,366,0,1,1,null,0,0,0

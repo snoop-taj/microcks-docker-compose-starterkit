@@ -1,0 +1,17 @@
+version: '2'
+
+services:
+  activemq:
+    image: rmohr/activemq
+    container_name: microcks-activemq
+    ports:
+      - "61616:61616"
+      - "8161:8161"
+    networks:
+      - o11y
+
+networks:
+  o11y:
+    driver: bridge
+
+

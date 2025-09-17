@@ -1,0 +1,43 @@
+version: '2'
+
+services:
+  zookeeper:
+    image: quay.io/strimzi/kafka:0.30.0-kafka-3.1.0
+    container_name: microcks-zookeeper
+    command: [
+      "sh", "-c", "bin/zookeeper-server-start.sh config/zookeeper.properties"
+    ]
+    ports:
+      - "2181:2181"
+    environment:
+      LOG_DIR: /tmp/logs
+    networks:
+      - o11y
+
+
+  kafka:
+    depends_on:
+      - zookeeper
+    image: quay.io/strimzi/kafka:0.30.0-kafka-3.1.0
+    container_name: microcks-kafka
+    command: [
+      "sh", "-c",
+      "bin/kafka-server-start.sh config/server.properties --override listeners=$${KAFKA_LISTENERS} --override advertised.listeners=$${KAFKA_ADVERTISED_LISTENERS} --override listener.security.protocol.map=$${KAFKA_LISTENER_SECURITY_PROTOCOL_MAP} --override zookeeper.connect=$${KAFKA_ZOOKEEPER_CONNECT}"
+    ]
+    ports:
+      - "9092:9092"
+      - "19092:19092"
+    environment:
+      LOG_DIR: "/tmp/logs"
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,EXTERNAL://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:19092,EXTERNAL://0.0.0.0:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+    networks:
+      - o11y
+
+networks:
+  o11y:
+    driver: bridge
+
+

@@ -1,0 +1,73 @@
+---
+openapi: 3.0.2
+info:
+  title: API Todo
+  version: 0.0.1
+  description: API definition of API Todo sample app
+paths:
+  /todos/{id}:
+    summary: Specific operation on pastry
+    get:
+      parameters:
+      - examples:
+          1:
+            value: 1
+          2:
+            value: 2
+        name: id
+        description: todo id
+        schema:
+          type: string
+        in: path
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+              examples:
+                1:
+                  value:
+                    userId: 1
+                    id: 1
+                    title: delectus aut autem
+                    completed: false
+                2:
+                  value:
+                    userId: 1
+                    id: 2
+                    title: quis ut nam facilis et officia qui
+                    completed: false
+          description: Todo with specified id
+      operationId: GetTodoById
+      summary: Get Todo by id
+      description: Get Todo by id
+components:
+  schemas:
+    Todo:
+      title: Root Type for Todo
+      description: The root of the Todo type's schema.
+      type: object
+      properties:
+        userId:
+          description: User ID of this todo
+          type: integer
+        id:
+          description: ID of this todo
+          type: integer
+        title:
+          description: Title of todo
+          type: string
+        completed:
+          description: Todo is completed
+          type: boolean
+      required:
+      - userId
+      - id
+      - title
+      - completed
+      additionalProperties: false
+tags:
+- name: todo
+  description: Todo resource

@@ -1,0 +1,109 @@
+services:
+  cli:
+    restart: on-failure
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: microcks-cli
+    networks:
+      - o11y
+    depends_on:
+      - app
+      - keycloak
+      - mongo
+
+  mongo:
+    image: mongo:4.4.29
+    container_name: microcks-db
+    volumes:
+      - "~/tmp/microcks-data:/data/db"
+    networks:
+      - o11y
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    container_name: microcks-sso
+    ports:
+      - "18080:8080"
+    environment:
+      KEYCLOAK_ADMIN: "admin"
+      KEYCLOAK_ADMIN_PASSWORD: "admin"
+      KC_HOSTNAME_ADMIN_URL: "http://localhost:18080"
+      KC_HOSTNAME_URL: "http://localhost:18080"
+    volumes:
+      - "./keycloak-realm/microcks-realm-sample.json:/opt/keycloak/data/import/microcks-realm.json"
+    command:
+      - start-dev
+      - --import-realm
+    networks:
+      - o11y
+
+  async-minion:
+    depends_on:
+      - app
+    ports:
+      - "8081:8081"
+      - "5005:5005"
+    image: microcks-async:local
+    container_name: microcks-async-minion
+    restart: on-failure
+    volumes:
+      - "./config:/deployments/config"
+    environment:
+      - QUARKUS_PROFILE=docker-compose
+      - JAVA_OPTIONS=-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager -Xdebug -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+    networks:
+      - o11y
+
+  app:
+    depends_on:
+      - mongo
+      - keycloak
+    image: quay.io/microcks/microcks:1.10.0
+    container_name: microcks
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    environment:
+      - OTEL_JAVAAGENT_ENABLED=true
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://o11y_otel:4317
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATA_MONGODB_URI=mongodb://mongo:27017
+      - SPRING_DATA_MONGODB_DATABASE=microcks
+      - POSTMAN_RUNNER_URL=http://postman:3000
+      - TEST_CALLBACK_URL=http://microcks:8080
+      - SERVICES_UPDATE_INTERVAL=0 0 0/2 * * *
+      - KEYCLOAK_URL=http://keycloak:8080
+      - KEYCLOAK_PUBLIC_URL=http://keycloak:8080
+      - JAVA_OPTIONS=-Dspring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:18080/realms/microcks -Dspring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://keycloak:8080/realms/microcks/protocol/openid-connect/certs
+      - ASYNC_MINION_URL=http://microcks-async-minion:8081
+      - MAX_UPLOAD_FILE_SIZE=3MB
+      - KAFKA_BOOTSTRAP_SERVER=kafka:19092
+    networks:
+      - o11y
+#
+#  importer:
+#    depends_on:
+#      - app
+#      - keycloak
+#      - mongo
+#    restart: on-failure
+#    image: quay.io/microcks/microcks-cli:latest
+#    volumes:
+#      - "./api-contract:/third-parties/api-contract"
+#      - "./async-api-contract:/third-parties/async-api-contract"
+#    entrypoint:
+#      - microcks-cli import '/third-parties/async-api-contract/account-service-asyncapi-1.1.0.yaml:true'
+#      - --microcksURL=http://microcks:8080/api
+#      - --insecure
+#      - --keycloakClientId=microcks-serviceaccount
+#      - --keycloakClientSecret=ab54d329-e435-41ae-a900-ec6b3fe15c54
+#      - --verbose
+#    networks:
+#      - o11y
+
+networks:
+  o11y:
+    driver: bridge
+
+

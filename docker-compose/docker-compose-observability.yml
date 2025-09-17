@@ -1,0 +1,87 @@
+version: '2'
+
+services:
+  prom:
+    image: prom/prometheus:v2.48.1
+    container_name: o11y_prom
+    ports:
+      - "9080:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    networks:
+      - o11y
+
+  loki:
+    image: grafana/loki:2.9.3
+    container_name: o11y_loki
+    ports:
+      - "3100:3100"
+    command:
+      - -config.file=/etc/loki/local-config.yaml
+    networks:
+      - o11y
+
+  tempo:
+    image: grafana/tempo:2.3.0
+    container_name: o11y_tempo
+    ports:
+      - "3200:3200"
+    command:
+      - -config.file=/etc/tempo.yaml
+    volumes:
+      - ./config/tempo.yaml:/etc/tempo.yaml
+    networks:
+      - o11y
+
+  otel:
+    image: otel/opentelemetry-collector-contrib:0.92.0
+    container_name: o11y_otel
+    ports:
+      - "4317:4317"
+      - "13133:13133"
+    command:
+      - --config=/etc/otel-collector.yaml
+    volumes:
+      - ./config/otel-collector.yaml:/etc/otel-collector.yaml
+    networks:
+      - o11y
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: o11y_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./config/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+      - ./dashboards/:/etc/grafana/provisioning/dashboards/
+    networks:
+      - o11y
+
+#  influxdb:
+#    image: influxdb
+#    container_name: o11y_influx
+#    ports:
+#      - "8086:8086"
+#    environment:
+#      - INFLUXDB_DB=k6
+#    networks:
+#      - o11y
+
+#  k6:
+#    image: grafana/k6:latest
+#    container_name: o11y_k6
+#    ports:
+#      - "6565:6565"
+#    environment:
+#      - K6_OUT=influxdb=http://influxdb:8086/k6
+#    networks:
+#      - o11y
+
+networks:
+  o11y:
+    driver: bridge

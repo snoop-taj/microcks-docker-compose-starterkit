@@ -1,0 +1,2 @@
+
+* * * * * root export PATH=$PATH:/usr/local/bin; /opt/entrypoint.sh >> /proc/1/fd/1 2>&1
